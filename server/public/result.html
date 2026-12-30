@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results · Lemon Judge</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">🍋 Lemon Judge</span>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/submit">Submit</a>
+      <a href="/result" class="active">Results</a>
+      <a href="/board">Board</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>Results</h1>
+  <p class="lead">The verdicts are pushed to this page as soon as the judge is done.</p>
+
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <span id="status-text">Connecting…</span>
+    <span style="margin-left:auto" id="queue-text"></span>
+  </div>
+
+  <div id="notice"></div>
+
+  <div class="card" style="padding:6px 0 0; overflow:hidden">
+    <table id="result-table">
+      <thead>
+        <tr>
+          <th>ID</th><th>Name</th><th>Problem</th><th>Verdict</th>
+          <th>Score</th><th>Time</th><th>Memory</th><th>Submitted</th>
+        </tr>
+      </thead>
+      <tbody><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<footer class="footer">Judged by the headless core of <a href="https://github.com/Menci/Lemon" target="_blank" rel="noopener">Project Lemon</a>.</footer>
+
+<script src="/result.js"></script>
+</body>
+</html>

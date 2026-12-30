@@ -1,0 +1,60 @@
+{
+  "title": "Lemon Demo Contest",
+  "compileTimeLimit": 10000,
+  "specialJudgeTimeLimit": 5000,
+  "fileSizeLimit": 50,
+  "numberOfThreads": 1,
+  "compilers": [
+    {
+      "name": "g++",
+      "type": "typical",
+      "location": "g++",
+      "sourceExtensions": ["cpp", "cc", "cxx"],
+      "configurations": {
+        "default": { "arguments": "-o %s %s.* -O2" }
+      },
+      "timeLimitRatio": 1,
+      "memoryLimitRatio": 1
+    }
+  ],
+  "problems": [
+    {
+      "id": "A",
+      "title": "A + B",
+      "sourceFileName": "A",
+      "taskType": "traditional",
+      "comparisonMode": "line-by-line",
+      "realPrecision": 6,
+      "answerFileExtension": "out",
+      "compilerConfiguration": { "g++": "default" },
+      "testCases": [
+        {
+          "fullScore": 100,
+          "timeLimit": 1000,
+          "memoryLimit": 128,
+          "input": ["A/1.in", "A/2.in"],
+          "output": ["A/1.out", "A/2.out"]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Sum of digits",
+      "sourceFileName": "B",
+      "taskType": "traditional",
+      "comparisonMode": "line-by-line",
+      "realPrecision": 6,
+      "answerFileExtension": "out",
+      "compilerConfiguration": { "g++": "default" },
+      "testCases": [
+        {
+          "fullScore": 100,
+          "timeLimit": 1000,
+          "memoryLimit": 128,
+          "input": ["B/1.in", "B/2.in"],
+          "output": ["B/1.out", "B/2.out"]
+        }
+      ]
+    }
+  ]
+}

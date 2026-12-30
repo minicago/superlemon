@@ -1,0 +1,25 @@
+{
+  "compileTimeLimit": 10000,
+  "specialJudgeTimeLimit": 5000,
+  "fileSizeLimit": 50,
+  "numberOfThreads": 1,
+  "compilers": [
+    {
+      "name": "g++",
+      "type": "typical",
+      "location": "g++",
+      "sourceExtensions": [
+        "cpp",
+        "cc",
+        "cxx"
+      ],
+      "configurations": {
+        "default": {
+          "arguments": "-o %s %s.* -O2"
+        }
+      },
+      "timeLimitRatio": 1,
+      "memoryLimitRatio": 1
+    }
+  ]
+}

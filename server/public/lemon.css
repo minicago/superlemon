@@ -1,0 +1,81 @@
+/*
+ * The style sheet of the results that the Lemon GUI exports.
+ *
+ * It is the style sheet of the export utility of Lemon
+ * (vendor/LemonLime/src/component/exportutil/exportutil.cpp), so the board
+ * of the server and the exported file of Lemon look the same.
+ */
+
+th, td {padding-left: 1em; padding-right: 1em; white-space: nowrap; text-align: center; verticle-align: middle;}
+.td-0 {border-style: none solid solid none; border-width: 1px 3px; border-color: #ccc;}
+.th-0 {border-style: none solid solid none; border-width: 3px 3px; border-color: #000;}
+.th-1 {border-style: none solid solid none; border-width: 3px 2px; border-color: #000;}
+.a-0 {color: black; text-decoration: none;} .c {font-weight: bold; font-size: large;}
+.td-2 {border-radius: 5px; font-weight: bold;}
+.td-3 {border-radius: 5px;}
+.full-score {background: rgb(192, 255, 192)}
+.partial-score {background: rgb(192, 255, 255)}
+.zero-score {background: rgb(255, 192, 192)}
+.result0 {color: rgb(0, 0, 0);background: rgb(192, 255, 192);}
+.result1 {color: rgb(0, 0, 0);background: rgb(255, 192, 192);}
+.result2 {color: rgb(0, 0, 0);background: rgb(192, 255, 255);}
+.result3 {color: rgb(0, 0, 0);background: rgb(255, 255, 192);}
+.result4 {color: rgb(0, 0, 0);background: rgb(192, 192, 255);}
+.result5 {color: rgb(255, 64, 64);background: rgb(192, 192, 192);}
+.result6 {color: rgb(255, 255, 64);background: rgb(192, 192, 192);}
+.result7 {color: rgb(0, 0, 0);background: rgb(255, 192, 255);}
+.result8 {color: rgb(255, 255, 255);background: rgb(128, 0, 0);}
+.result9 {color: rgb(255, 255, 255);background: rgb(128, 128, 0);}
+.result10 {color: rgb(255, 255, 255);background: rgb(128, 0, 128);}
+.result11 {color: rgb(192, 192, 192);background: rgb(255, 255, 255);}
+.result12 {color: rgb(255, 255, 255);background: rgb(0, 0, 128);}
+.result13 {color: rgb(0, 0, 0);background: rgb(255, 216, 192);}
+.result14 {color: rgb(0, 0, 0);background: rgb(216, 192, 255);}
+
+/* The navigation of the server. It is the only part that is not part of the
+   exported results. */
+
+body {
+  margin: 0;
+  color: #111;
+  background: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+a { color: #1a5fb4; }
+a:hover { text-decoration: underline; }
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.site-nav .brand { font-weight: 700; }
+.site-nav a { color: #444; text-decoration: none; }
+.site-nav a:hover, .site-nav a.active { color: #000; text-decoration: underline; }
+.site-nav .live { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #666; font-size: 13px; }
+
+.site-footer {
+  margin-top: 40px;
+  padding: 20px 24px 50px;
+  border-top: 1px solid #ddd;
+  color: #666;
+  font-size: 13px;
+  text-align: center;
+}
+
+.lemon-export { padding: 8px 24px 0; }
+.lemon-export p.loading, .board-error { color: #666; }
+
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #999; display: inline-block; }
+.dot.live { background: #2a9d3f; }
+.dot.off { background: #c0392b; }

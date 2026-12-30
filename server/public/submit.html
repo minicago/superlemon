@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submit · Lemon Judge</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">🍋 Lemon Judge</span>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/submit" class="active">Submit</a>
+      <a href="/result">Results</a>
+      <a href="/board">Board</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>Submit your solution</h1>
+  <p class="lead">Your code is stored in <code class="mono">source/&lt;name&gt;/&lt;problem&gt;.cpp</code> and judged by Lemon.</p>
+
+  <div id="notice"></div>
+
+  <form id="submit-form" class="card" autocomplete="off">
+    <div class="row">
+      <div class="field">
+        <label for="name">Contestant name</label>
+        <input type="text" id="name" name="name" placeholder="e.g. alice" required maxlength="64">
+        <div class="hint">Letters, digits, <code class="mono">_</code>, <code class="mono">-</code> and <code class="mono">.</code></div>
+      </div>
+      <div class="field">
+        <label for="problem">Problem</label>
+        <select id="problem" name="problem" required></select>
+        <div class="hint" id="problem-hint"></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="code">Source code</label>
+      <textarea id="code" name="code" class="code" spellcheck="false" placeholder="// write your program here" required></textarea>
+      <div class="hint">Press Tab to indent. The code is compiled with g++ (C++17).</div>
+    </div>
+
+    <button type="submit" class="primary" id="submit-button">Submit for judging</button>
+  </form>
+</main>
+
+<footer class="footer">Judged by the headless core of <a href="https://github.com/Menci/Lemon" target="_blank" rel="noopener">Project Lemon</a>.</footer>
+
+<script src="/submit.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+[submodule "vendor/Lemon"]
+	path = vendor/Lemon
+	url = https://github.com/Menci/Lemon.git
+[submodule "vendor/LemonLime"]
+	path = vendor/LemonLime
+	url = https://github.com/Project-LemonLime/Project_LemonLime.git

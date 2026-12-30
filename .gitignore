@@ -1,0 +1,34 @@
+# The build output of the judging core and of the releases.
+/bin/
+/dist/
+
+# The Go build cache, when it is placed inside the project directory.
+/.gocache/
+
+# The state that the server keeps while it runs: the submissions and the
+# temporary files of the judgements.
+/contest/.lemon-server/
+/contest/temp/
+
+# The sources of the contestants. The sources of the sample contestants are
+# part of the sample contest, the ones of a real contest are not.
+/contest/source/*
+!/contest/source/alice/
+!/contest/source/bob/
+!/contest/source/byy/
+!/contest/source/frank/
+!/contest/source/minicago/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini

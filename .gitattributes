@@ -1,0 +1,19 @@
+# The text files are stored with the line feed of Unix, so that the diffs of
+# the project do not depend on the system that checks it out.
+* text=auto eol=lf
+
+# The scripts of Windows need the line ends of Windows.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# The data of the tests is read by the comparators of the judging core.
+*.in -text
+*.out -text
+
+# The binaries are never changed.
+*.exe binary
+*.zip binary
+*.gz binary
+*.png binary
+*.ico binary
