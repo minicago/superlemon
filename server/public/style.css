@@ -98,7 +98,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
 .hint { color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 4px; }
 
-input[type="text"], select, textarea {
+input[type="text"], input[type="password"], select, textarea {
   width: 100%;
   font: inherit;
   color: var(--text);
@@ -108,7 +108,7 @@ input[type="text"], select, textarea {
   padding: 10px 12px;
 }
 
-input[type="text"]:focus, select:focus, textarea:focus {
+input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(76, 154, 255, 0.15);
@@ -176,7 +176,11 @@ td.mono, .mono { font-family: var(--mono); font-size: 13px; }
 .notice { border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; border: 1px solid; }
 .notice.ok { border-color: rgba(63, 185, 80, 0.4); background: rgba(63, 185, 80, 0.1); }
 .notice.err { border-color: rgba(248, 81, 73, 0.4); background: rgba(248, 81, 73, 0.1); }
+.notice.info { border-color: rgba(76, 154, 255, 0.4); background: rgba(76, 154, 255, 0.1); }
 .notice pre { margin: 8px 0 0; white-space: pre-wrap; font-family: var(--mono); font-size: 12.5px; max-height: 240px; overflow: auto; }
+
+/* A notice without a message is not shown at all. */
+.notice:empty { display: none; }
 
 pre.output {
   background: var(--bg);

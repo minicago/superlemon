@@ -28,6 +28,8 @@
     <a class="button" href="/result">View results</a>
   </div>
 
+  <div id="mode-notice"></div>
+
   <div class="card">
     <h2 style="margin-top:0">How it works</h2>
     <ol style="color:var(--muted); margin:0; padding-left:20px">
@@ -67,6 +69,11 @@ fetch('/api/problems')
   .then((response) => response.json())
   .then((data) => {
     document.getElementById('contest-title').textContent = data.title || 'Lemon Judge';
+    if (data.contestMode) {
+      document.getElementById('mode-notice').innerHTML =
+        '<div class="notice info">The leaderboard and the results of the judgements need the password of the contest.'
+        + '<form method="post" action="/lock" style="margin-top:12px"><button type="submit">Lock this browser</button></form></div>';
+    }
     const body = document.querySelector('#problem-table tbody');
     if (!data.problems.length) {
       body.innerHTML = '<tr><td colspan="6" class="empty">No problems yet.</td></tr>';

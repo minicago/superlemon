@@ -64,4 +64,62 @@ function ensureDirectories() {
   fs.mkdirSync(path.join(config.contestDir, 'temp'), { recursive: true });
 }
 
+// readSettings reads the settings file of the contest.
+//
+// The judging core ignores the keys it does not know, so the file can hold
+// the settings of the server as well.
+function readSettings(file) {
+  if (!file) {
+    return {};
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return data && typeof data === 'object' ? data : {};
+  } catch (error) {
+    console.warn(`[config] cannot read ${file}: ${error.message}`);
+    return {};
+  }
+}
+
+// truthy reads a flag of the settings file.
+function truthy(value) {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value === 'number') {
+    return value !== 0;
+  }
+  if (typeof value === 'string') {
+    return /^(1|true|yes|on)$/i.test(value.trim());
+  }
+  return false;
+}
+
+// flag reads a flag of the environment. The environment wins over the
+// settings file, so that the mode can be switched off without touching the
+// file of the contest.
+function flag(name, fallback) {
+  const value = process.env[name];
+  if (value !== undefined && value !== '') {
+    return truthy(value);
+  }
+  return truthy(fallback);
+}
+
+const settings = readSettings(config.settingsFile);
+
+// The contest mode hides the leaderboard and the results of the judgements
+// behind a password. Without a password the mode stays off.
+config.contestMode = flag('LEMON_SERVER_CONTEST_MODE', settings.contestMode);
+config.contestPassword = String(
+  process.env.LEMON_SERVER_PASSWORD !== undefined
+    ? process.env.LEMON_SERVER_PASSWORD
+    : (settings.contestPassword || ''),
+).trim();
+config.contestSessionHours = Number(
+  process.env.LEMON_SERVER_SESSION_HOURS !== undefined
+    ? process.env.LEMON_SERVER_SESSION_HOURS
+    : (settings.contestSessionHours || 12),
+);
+
 module.exports = { config, ensureDirectories, findContestFile, resolveContest };

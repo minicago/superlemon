@@ -6,6 +6,7 @@ const path = require('path');
 const { URL } = require('url');
 
 const { config, ensureDirectories } = require('./lib/config');
+const { createAccess } = require('./lib/access');
 const { normalizeContestFile, readBoard, readBoardHTML } = require('./lib/board');
 const { loadContest, problemSummaries } = require('./lib/contest');
 const { Store } = require('./lib/store');
@@ -29,6 +30,14 @@ let boardHTMLTime = 0;
 
 // Every browser that watches the result page is connected to this set.
 const listeners = new Set();
+
+// The access control of the contest mode. Without a password the results of
+// the contest stay open, exactly like before.
+const access = createAccess({
+  enabled: config.contestMode,
+  password: config.contestPassword,
+  hours: config.contestSessionHours,
+});
 
 // verdictOf turns a submission into the information the web interface shows.
 function verdictOf(submission) {
@@ -180,6 +189,90 @@ function sendStatic(response, file) {
   });
 }
 
+// escapeHTML escapes the text that is put into a page.
+function escapeHTML(text) {
+  return String(text === undefined || text === null ? '' : text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// sendTemplate sends a page of the interface with the values of the
+// template replaced.
+function sendTemplate(response, file, values, status = 200) {
+  const target = path.join(config.publicDir, file);
+  fs.readFile(target, 'utf8', (error, text) => {
+    if (error) {
+      response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end('cannot read ' + file);
+      return;
+    }
+
+    // The values are put into the page in one pass, so that a value that
+    // holds a placeholder is not replaced a second time.
+    const html = text.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => {
+      const value = (values || {})[key];
+      return value === undefined || value === null ? '' : String(value);
+    });
+
+    response.writeHead(status, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Length': Buffer.byteLength(html),
+      'Cache-Control': 'no-store',
+    });
+    response.end(html);
+  });
+}
+
+// needsPassword tells whether a route shows the results of the contest.
+//
+// The board, the results and the interfaces that read them are protected by
+// the password of the contest when the contest mode is on.
+function needsPassword(route) {
+  if (route === '/result' || route === '/board') {
+    return true;
+  }
+  if (route.startsWith('/api/submissions/')) {
+    return true;
+  }
+  return route === '/api/state' || route === '/api/events'
+    || route === '/api/board' || route === '/api/board.html';
+}
+
+// safeNext returns the page the browser goes to after the password was
+// typed. Only a page of the server is allowed, so that the unlock cannot be
+// used to send a browser to another site.
+function safeNext(value) {
+  const next = String(value === undefined || value === null ? '' : value).trim();
+  if (!next.startsWith('/') || next.startsWith('//')) {
+    return '/board';
+  }
+  if (/[\r\n]/.test(next)) {
+    return '/board';
+  }
+  return next;
+}
+
+// parseForm reads the fields of a form or of a JSON body.
+function parseForm(body, contentType) {
+  if (contentType.includes('application/json')) {
+    try {
+      const data = JSON.parse(body);
+      return data && typeof data === 'object' ? data : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  const result = {};
+  for (const [key, item] of new URLSearchParams(body)) {
+    result[key] = item;
+  }
+  return result;
+}
+
 // readBody reads a request body with a size limit.
 function readBody(request, limit) {
   return new Promise((resolve, reject) => {
@@ -294,6 +387,27 @@ const server = http.createServer(async (request, response) => {
   const route = url.pathname;
 
   try {
+    // The board and the results of the judgements are protected by the
+    // password of the contest when the contest mode is on.
+    if (access.enabled && needsPassword(route) && !access.unlocked(request)) {
+      if (route.startsWith('/api/')) {
+        sendJSON(response, 401, {
+          ok: false,
+          locked: true,
+          error: 'the contest needs the password',
+        });
+        return;
+      }
+
+      const next = encodeURIComponent(route + url.search);
+      response.writeHead(302, {
+        Location: '/unlock?next=' + next,
+        'Cache-Control': 'no-store',
+      });
+      response.end();
+      return;
+    }
+
     if (route === '/' || route === '/index.html') {
       sendHTML(response, 'index.html');
       return;
@@ -308,6 +422,64 @@ const server = http.createServer(async (request, response) => {
     }
     if (route === '/board' && request.method === 'GET') {
       sendHTML(response, 'board.html');
+      return;
+    }
+    if (route === '/unlock' && request.method === 'GET') {
+      // The page that asks for the password of the contest.
+      const next = safeNext(url.searchParams.get('next'));
+
+      if (!access.enabled || access.unlocked(request)) {
+        response.writeHead(302, { Location: next, 'Cache-Control': 'no-store' });
+        response.end();
+        return;
+      }
+
+      sendTemplate(response, 'unlock.html', {
+        TITLE: escapeHTML(contest.title),
+        NEXT: escapeHTML(next),
+        ERROR: '',
+      });
+      return;
+    }
+    if (route === '/unlock' && request.method === 'POST') {
+      // The password is checked and the browser gets a cookie that holds
+      // the signature of the password.
+      const contentType = request.headers['content-type'] || 'application/x-www-form-urlencoded';
+      const body = await readBody(request, 64 * 1024);
+      const parameters = parseForm(body, contentType);
+      const next = safeNext(parameters.next);
+
+      if (!access.enabled) {
+        response.writeHead(303, { Location: next });
+        response.end();
+        return;
+      }
+
+      if (access.check(parameters.password || '')) {
+        response.writeHead(303, {
+          Location: next,
+          'Set-Cookie': access.cookie(),
+          'Cache-Control': 'no-store',
+        });
+        response.end();
+        return;
+      }
+
+      sendTemplate(response, 'unlock.html', {
+        TITLE: escapeHTML(contest.title),
+        NEXT: escapeHTML(next),
+        ERROR: 'The password is wrong.',
+      }, 401);
+      return;
+    }
+    if (route === '/lock' && request.method === 'POST') {
+      // The browser is locked again.
+      response.writeHead(303, {
+        Location: '/',
+        'Set-Cookie': access.clearCookie(),
+        'Cache-Control': 'no-store',
+      });
+      response.end();
       return;
     }
     if (route === '/submit' && request.method === 'POST') {
@@ -338,6 +510,7 @@ const server = http.createServer(async (request, response) => {
       sendJSON(response, 200, {
         title: contest.title,
         problems: problemSummaries(contest),
+        contestMode: access.enabled,
       });
       return;
     }
@@ -356,6 +529,7 @@ const server = http.createServer(async (request, response) => {
         file: config.contestFile,
         title: contest.title,
         problems: problemSummaries(contest),
+        contestMode: access.enabled,
       });
       return;
     }
@@ -404,6 +578,15 @@ const server = http.createServer(async (request, response) => {
 
 // start reads the contest from the Lemon contest file and starts the server.
 async function start() {
+  // The contest mode without a password would show the results of the
+  // contest to everybody, so the server refuses to start.
+  if (config.contestMode && !config.contestPassword) {
+    throw new Error(
+      'the contest mode is on, but no password is set: put "contestPassword" '
+      + 'into the settings file of the contest or set LEMON_SERVER_PASSWORD',
+    );
+  }
+
   // The tasks that the contestants did not submit are stored as judged tasks
   // with 0 points, so that the Lemon GUI shows the same ranking as the board
   // of the server.
@@ -424,6 +607,7 @@ async function start() {
       console.log(`  cdf:     ${config.contestFile}`);
       console.log(`  dir:     ${config.contestDir}`);
       console.log(`  judge:   ${config.judgeCommand}`);
+      console.log(`  mode:    ${access.enabled ? 'contest, the board and the results need the password' : 'open'}`);
       resolve(server);
     });
   });

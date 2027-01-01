@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unlock &middot; Lemon Judge</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">🍋 Lemon Judge</span>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/submit">Submit</a>
+      <a href="/result">Results</a>
+      <a href="/board">Board</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>{{TITLE}}</h1>
+  <p class="lead">The leaderboard and the results of the judgements are protected by the password of the contest.</p>
+
+  <div class="notice err">{{ERROR}}</div>
+
+  <form method="post" action="/unlock" class="card" autocomplete="off">
+    <input type="hidden" name="next" value="{{NEXT}}">
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="the password of the contest" required autofocus>
+      <div class="hint">Ask the organizer of the contest for the password.</div>
+    </div>
+
+    <button type="submit" class="primary">Unlock</button>
+  </form>
+</main>
+
+<footer class="footer">
+  Judged by the headless core of <a href="https://github.com/Menci/Lemon" target="_blank" rel="noopener">Project Lemon</a>.
+</footer>
+</body>
+</html>

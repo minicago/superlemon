@@ -204,6 +204,41 @@ LemonLime 0.3 及以后以 JSON 保存比赛，并且**根据文件首字节自�
 这个文件是可选的，不存在时使用内置默认值（`g++`，`-o %s %s.* -O2`）。
 也可以用 `LEMON_SERVER_CONFIG` 指定其它路径。
 
+### 3.1 比赛模式（口令）
+
+比赛进行时，排行榜和评测结果不应该被提前看到。打开**比赛模式**之后，`/board`
+和 `/result` 页面（以及它们背后的接口）都需要口令才能查看；提交页面始终开放，
+选手照常提交代码、排队评测。
+
+在比赛文件旁边的 `settings.json` 里加上：
+
+```jsonc
+{
+  "contestMode": true,            // 打开比赛模式
+  "contestPassword": "olympiad",  // 口令
+  "contestSessionHours": 12       // 一次解锁能看多久（小时，默认 12）
+}
+```
+
+也可以用环境变量开关（环境变量优先于设置文件）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `LEMON_SERVER_CONTEST_MODE` | `1`/`true` 打开比赛模式，`0`/`false` 关闭 |
+| `LEMON_SERVER_PASSWORD` | 口令 |
+| `LEMON_SERVER_SESSION_HOURS` | 一次解锁的有效时间（小时） |
+
+打开比赛模式却没有口令时，服务器会拒绝启动并给出提示，避免结果被公开。
+
+口令的用法：
+
+- 打开 `/board` 或 `/result` 会跳到 `/unlock`，输入口令后回到原来想看的页面；
+- 口令不出现在网址里：服务器给浏览器发一个签名的 Cookie（`HttpOnly`），
+  有效期由 `contestSessionHours` 决定；
+- 首页上的 **Lock this browser** 可以立刻把当前浏览器重新锁上；
+- 只有排行榜和结果被保护：`/`、`/submit`、`/api/problems` 始终开放，
+  比赛文件（`.cdf`）也照常写回结果，所以 Lemon GUI 里看到的始终是完整成绩。
+
 ---
 
 ## 4. 架构
@@ -305,6 +340,9 @@ Lemon 与 LemonLime 均为 **GPL-3.0-or-later**。本项目移植了它们的评
 | `LEMON_SERVER_CONTEST` | `./contest` | 比赛目录或比赛文件（命令行参数优先） |
 | `LEMON_SERVER_CONFIG` | 比赛文件旁的 `settings.json` | 编译器与限制 |
 | `LEMON_SERVER_JUDGE` | `./bin/lemon-judge.exe` | 评测核心可执行文件 |
+| `LEMON_SERVER_CONTEST_MODE` | 关 | 打开比赛模式（`1`/`true`） |
+| `LEMON_SERVER_PASSWORD` | 空 | 比赛模式的口令 |
+| `LEMON_SERVER_SESSION_HOURS` | `12` | 一次解锁的有效时间（小时） |
 
 ---
 
@@ -324,9 +362,16 @@ Lemon 与 LemonLime 均为 **GPL-3.0-or-later**。本项目移植了它们的评
 | GET | `/api/board` | 排行榜数据（JSON），含每道题、每个评测点的结果 |
 | GET | `/api/board.html` | 排行榜 HTML，格式与 Lemon 导出的成绩单一致 |
 | GET | `/api/submissions/<id>` | 单次提交的详情与源码 |
+| GET | `/unlock` | 输入口令的页面，参数 `next` 指定解锁后回到哪个页面 |
+| POST | `/unlock` | 校验口令，字段 `password`（可选 `next`）；成功返回 `303` 并下发 Cookie |
+| POST | `/lock` | 立刻把当前浏览器重新锁上 |
 
 提交成功时返回 `303` 并跳转到 `/result?submitted=<id>`；以 JSON 提交时返回 `202`
 与提交记录。
+
+比赛模式打开时，`/board`、`/result`、`/api/state`、`/api/events`、`/api/board`、
+`/api/board.html`、`/api/submissions/<id>` 都要口令：网页跳到 `/unlock`，
+接口返回 `401` 与 `{"locked": true}`。
 
 ---
 
@@ -425,6 +470,9 @@ superlemon/
 ```powershell
 # 端到端冒烟测试：提交 -> 写入 source -> 排队 -> 评测 -> 写回比赛文件 -> SSE 推送
 node scripts\smoke-test.js
+
+# 比赛模式（口令）的端到端测试：锁定 -> 解锁 -> 重新锁定
+node scripts\contest-mode-test.js
 
 # Go 单元测试与静态检查
 cd judge
