@@ -1,0 +1,16 @@
+#!/bin/sh
+# The command "superlemon" starts the server with the contest of the
+# current directory.
+
+home=$(cd "$(dirname "$0")/.." && pwd)
+
+if [ -x "$home/runtime/node" ]; then
+  exec "$home/runtime/node" "$home/server/launch.js" "$@"
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "superlemon: node was not found in the PATH" >&2
+  exit 1
+fi
+
+exec node "$home/server/launch.js" "$@"

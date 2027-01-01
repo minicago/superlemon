@@ -52,6 +52,34 @@ mycontest/
 
 ---
 
+### 安装版：一条命令开始比赛
+
+发布版自带安装程序。**双击 `superlemon-<版本>-release.exe`** 就装好了：装到
+`%LOCALAPPDATA%\Programs\superlemon`（只装给当前用户，不需要管理员权限），
+并且把 `superlemon` 命令加入 PATH。
+
+装好之后，在**任意一个目录**的命令行里：
+
+```powershell
+cd E:\contests\mycontest
+superlemon
+```
+
+命令会读取该目录里的 Lemon 比赛文件（`*.cdf`）并启动服务器，接着打开
+<http://localhost:8080/> 就能提交、看结果和排行榜。如果这个目录里还没有比赛
+文件，命令会用发布版自带的模板**在当前目录新建一场比赛**（两道题，测试数据
+齐全），然后照样启动服务器。
+
+`superlemon` 的参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--dir DIRECTORY` | 用别的目录当比赛目录 |
+| `--port PORT` | 换端口（默认 8080） |
+| `--host HOST` | 换监听地址（默认 `0.0.0.0`） |
+| `--no-sample` | 目录里没有比赛文件时不新建，直接报错 |
+| `--version` | 打印版本 |
+| `--help` | 打印帮助 |
 ## 2. 比赛文件
 
 ### 2.1 格式
@@ -381,6 +409,8 @@ superlemon/
 │  ├─ source/            选手代码
 │  └─ temp/              临时文件
 ├─ scripts/          构建、启动与验证脚本
+├─ launcher/         `superlemon` 命令的启动脚本（Windows 与 Unix）
+├─ tools/installer/  发布包的安装程序（Go，自解压）
 ├─ bin/              编译产物与服务日志
 └─ vendor/           上游源码（GPL-3.0）
 ```
@@ -401,6 +431,11 @@ cd judge
 go test ./...
 go vet ./...
 
+# 安装程序的单元测试
+cd tools\installer
+go test ./...
+go vet ./...
+
 # 用真实的 Qt 实现校验比赛文件
 python scripts\verify-qt.py contest\lemon-contest.cdf
 ```
@@ -408,3 +443,68 @@ python scripts\verify-qt.py contest\lemon-contest.cdf
 `verify-qt.py` 使用真实的 Qt 类（PySide6）重放 Lemon GUI 的读取路径
 （`readContestTitle()` 与 `Contest::readFromJson()`），逐字段校验类型，用来
 确认写回结果之后的文件仍然能被 Lemon 读取。
+
+---
+
+## 11. 发布包
+
+### 11.1 生成发布包
+
+```powershell
+# 生成 dist\superlemon-<版本>-release.exe（双击即可安装）与便携版 zip
+powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1
+
+# 顺便跑一遍单元测试
+powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1 -Test
+
+# 不打包 Node.js 运行时（目标机器需要自己装 Node.js 18+）
+powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1 -NoNode
+```
+
+产物：
+
+| 文件 | 说明 |
+| --- | --- |
+| `dist/superlemon-<版本>-release.exe` | 安装程序，双击即可安装 |
+| `dist/superlemon-<版本>-portable.zip` | 同样的文件，解压后直接用 |
+| `dist/superlemon-<版本>-release.exe.sha256` | 校验和 |
+
+安装程序是一个**自解压**的可执行文件。`tools/installer` 里的 Go 程序把发布
+用的文件打成一个 zip，追加到自己的副本后面；双击时它把文件解压到安装目录，
+并把自己复制成 `remove.exe`——那是"程序和功能"里那条记录所调用的卸载程序。
+
+> **文件名的讲究**：Windows 看到文件名里带 `setup`、`install` 或 `update`
+> 的可执行文件，就当成"安装程序"，会要求管理员权限，即使程序根本不需要。
+> 所以安装程序叫 `superlemon-<版本>-release.exe`，卸载程序叫 `remove.exe`。
+
+### 11.2 安装程序做了什么
+
+* 把文件解压到 `%LOCALAPPDATA%\Programs\superlemon`（`--dir` 可以换目录）。
+* 把 `<安装目录>\bin` 加进当前用户的 PATH（`HKCU\Environment`），并广播
+  `WM_SETTINGCHANGE`，新开的命令行就找得到 `superlemon`。
+* 在开始菜单里放一个 `superlemon` 快捷方式，指向安装目录里的示例比赛。
+* 在"程序和功能"里登记一条 `superlemon` 的记录，卸载命令指向 `remove.exe`。
+* 把示例比赛复制到 `<安装目录>\contest`。
+
+命令行参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--dir DIRECTORY` | 装到别的目录 |
+| `--uninstall` | 卸载 |
+| `--extract DIRECTORY` | 只解压，不安装 |
+| `--no-path` | 不改 PATH |
+| `--no-shortcut` | 不建开始菜单快捷方式 |
+| `--no-uninstall-entry` | 不在"程序和功能"里登记 |
+| `--silent` | 结束后不等待回车 |
+
+### 11.3 卸载
+
+在"程序和功能"里点卸载，或者：
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\superlemon\remove.exe" --uninstall
+```
+
+卸载会移除 PATH 里的那一项、开始菜单的快捷方式和注册表里的记录，然后删掉
+安装目录。安装程序自己还在运行，所以删除交给一个后台命令稍后完成。

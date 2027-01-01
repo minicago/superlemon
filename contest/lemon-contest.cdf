@@ -7,6 +7,52 @@
         true
       ],
       "compileMesaage": [
+        "A.cpp:1:1: error: 'itndfhisg' does not name a type\n    1 | itndfhisg\n      | ^~~~~~~~~\n",
+        ""
+      ],
+      "compileState": [
+        2,
+        1
+      ],
+      "contestantName": "111",
+      "inputFiles": [
+        [],
+        []
+      ],
+      "judgingTime_date": 2461405,
+      "judgingTime_time": 72335510,
+      "judgingTime_timespec": 0,
+      "memoryUsed": [
+        [],
+        []
+      ],
+      "message": [
+        [],
+        []
+      ],
+      "result": [
+        [],
+        []
+      ],
+      "score": [
+        [],
+        []
+      ],
+      "sourceFile": [
+        "A.cpp",
+        ""
+      ],
+      "timeUsed": [
+        [],
+        []
+      ]
+    },
+    {
+      "checkJudged": [
+        true,
+        true
+      ],
+      "compileMesaage": [
         "",
         ""
       ],
