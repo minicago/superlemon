@@ -23,12 +23,17 @@ Usage:
   superlemon --dir DIRECTORY    start the contest of another directory
   superlemon --port PORT        use another port (the default is 8080)
   superlemon --host HOST        use another address (the default is 0.0.0.0)
+  superlemon --password PASSWORD  protect the board and the results with a password
   superlemon --no-sample        do not create a contest when there is none
   superlemon --version          print the version
   superlemon --help             print this text
 
 The command reads the Lemon contest file (*.cdf) of the directory and
-writes the results of the judgements back into it.`);
+writes the results of the judgements back into it.
+
+With --password the contest runs in the contest mode: the board and the
+results of the judgements are only shown after the password was typed. The
+submission stays open, so that the contestants can send their code.`);
 }
 
 // version returns the version of the release.
@@ -46,6 +51,7 @@ function parse(args) {
     directory: '',
     port: '',
     host: '',
+    password: null,
     sample: true,
     help: false,
     version: false,
@@ -69,7 +75,8 @@ function parse(args) {
         break;
       case '--dir':
       case '--port':
-      case '--host': {
+      case '--host':
+      case '--password': {
         if (index + 1 >= args.length) {
           throw new Error(`${argument} needs a value`);
         }
@@ -78,6 +85,8 @@ function parse(args) {
           options.directory = args[index];
         } else if (argument === '--port') {
           options.port = args[index];
+        } else if (argument === '--password') {
+          options.password = args[index];
         } else {
           options.host = args[index];
         }
@@ -88,6 +97,8 @@ function parse(args) {
           options.directory = argument.slice('--dir='.length);
         } else if (argument.startsWith('--port=')) {
           options.port = argument.slice('--port='.length);
+        } else if (argument.startsWith('--password=')) {
+          options.password = argument.slice('--password='.length);
         } else if (argument.startsWith('--host=')) {
           options.host = argument.slice('--host='.length);
         } else {
@@ -178,6 +189,18 @@ function main() {
   }
   if (options.host) {
     process.env.LEMON_SERVER_HOST = options.host;
+  }
+  if (options.password !== null) {
+    if (!options.password) {
+      console.error('superlemon: the password cannot be empty');
+      process.exit(2);
+    }
+
+    // The password turns the contest mode on: the board and the results of
+    // the judgements are only shown after the password was typed, the
+    // submission stays open.
+    process.env.LEMON_SERVER_CONTEST_MODE = '1';
+    process.env.LEMON_SERVER_PASSWORD = options.password;
   }
 
   // The server reads the contest file from the arguments, so the arguments

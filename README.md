@@ -77,6 +77,7 @@ superlemon
 | `--dir DIRECTORY` | 用别的目录当比赛目录 |
 | `--port PORT` | 换端口（默认 8080） |
 | `--host HOST` | 换监听地址（默认 `0.0.0.0`） |
+| `--password PASSWORD` | 打开比赛模式：看排行榜和结果要口令，提交照常 |
 | `--no-sample` | 目录里没有比赛文件时不新建，直接报错 |
 | `--version` | 打印版本 |
 | `--help` | 打印帮助 |
@@ -210,7 +211,18 @@ LemonLime 0.3 及以后以 JSON 保存比赛，并且**根据文件首字节自�
 和 `/result` 页面（以及它们背后的接口）都需要口令才能查看；提交页面始终开放，
 选手照常提交代码、排队评测。
 
-在比赛文件旁边的 `settings.json` 里加上：
+口令是命令 `superlemon` 的参数：
+
+```powershell
+cd E:\contests\mycontest
+superlemon --password olympiad
+```
+
+这样启动的比赛就是**比赛模式**：只有看排行榜（`/board`）和结果（`/result`）
+要口令，首页和提交页面照常使用。命令行的参数也可以写成 `--password=olympiad`。
+
+口令不想出现在命令行里（进程列表里能看到参数），就写进比赛文件旁边的
+`settings.json`，或者用环境变量：
 
 ```jsonc
 {
@@ -220,15 +232,15 @@ LemonLime 0.3 及以后以 JSON 保存比赛，并且**根据文件首字节自�
 }
 ```
 
-也可以用环境变量开关（环境变量优先于设置文件）：
-
 | 变量 | 说明 |
 | --- | --- |
 | `LEMON_SERVER_CONTEST_MODE` | `1`/`true` 打开比赛模式，`0`/`false` 关闭 |
 | `LEMON_SERVER_PASSWORD` | 口令 |
 | `LEMON_SERVER_SESSION_HOURS` | 一次解锁的有效时间（小时） |
 
-打开比赛模式却没有口令时，服务器会拒绝启动并给出提示，避免结果被公开。
+命令行参数 > 环境变量 > `settings.json`，后者最省事：比赛期间一直有效，
+不用每次都记口令。打开比赛模式却没有口令时，服务器会拒绝启动并给出提示，
+避免结果被公开。
 
 口令的用法：
 
@@ -236,8 +248,11 @@ LemonLime 0.3 及以后以 JSON 保存比赛，并且**根据文件首字节自�
 - 口令不出现在网址里：服务器给浏览器发一个签名的 Cookie（`HttpOnly`），
   有效期由 `contestSessionHours` 决定；
 - 首页上的 **Lock this browser** 可以立刻把当前浏览器重新锁上；
-- 只有排行榜和结果被保护：`/`、`/submit`、`/api/problems` 始终开放，
-  比赛文件（`.cdf`）也照常写回结果，所以 Lemon GUI 里看到的始终是完整成绩。
+- 只有排行榜和结果要口令：`/`、`/submit`、`/api/problems` 始终开放，
+  比赛文件（`.cdf`）也照常写回结果，所以 Lemon GUI 里看到的始终是完整成绩；
+- 排行榜和结果的数据接口（`/api/board`、`/api/board.html`、`/api/state`、
+  `/api/events`、`/api/submissions/<id>`）跟页面一起保护：页面靠这些接口
+  取数据，只锁页面的话，直接请求 JSON 就能绕过口令看到成绩。
 
 ---
 

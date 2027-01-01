@@ -7,6 +7,9 @@
 // of the contest. The submission stays open, so that the contestants can
 // send their code while the results are hidden.
 //
+// The password is given to the command "superlemon" with --password. The
+// settings file of the contest can hold it as well.
+//
 // Usage: node scripts/contest-mode-test.js
 
 const assert = require('assert');
@@ -48,9 +51,11 @@ function copyTree(from, to) {
   }
 }
 
-// makeContest copies the demo contest into a directory and turns the contest
-// mode on.
-function makeContest(directory) {
+// makeContest copies the demo contest into a directory.
+//
+// With the mode the settings file of the contest holds the password, without
+// it the password can only come from the command.
+function makeContest(directory, mode) {
   fs.mkdirSync(directory, { recursive: true });
 
   fs.copyFileSync(
@@ -62,34 +67,46 @@ function makeContest(directory) {
   const settings = JSON.parse(
     fs.readFileSync(path.join(demoContest, 'settings.json'), 'utf8'),
   );
-  settings.contestMode = true;
-  settings.contestPassword = password;
+  if (mode) {
+    settings.contestMode = true;
+    settings.contestPassword = password;
+  }
   fs.writeFileSync(
     path.join(directory, 'settings.json'),
     JSON.stringify(settings, null, 2),
     'utf8',
   );
 
-  return path.join(directory, 'lemon-contest.cdf');
+  return directory;
 }
 
 // startServer starts a server and waits until it listens.
-function startServer(contestFile, port, environment = {}) {
+//
+// With the launcher the server is started by the command "superlemon", so
+// that the arguments of the command are tested as well.
+function startServer(directory, port, options = {}) {
+  const launcher = options.launcher === true;
+  const args = launcher
+    ? [
+      path.join(root, 'server', 'launch.js'),
+      '--dir', directory,
+      '--port', String(port),
+      '--host', '127.0.0.1',
+      ...(options.args || []),
+    ]
+    : [path.join(root, 'server', 'server.js'), path.join(directory, 'lemon-contest.cdf')];
+
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      process.execPath,
-      [path.join(root, 'server', 'server.js'), contestFile],
-      {
-        cwd: root,
-        env: {
-          ...process.env,
-          LEMON_SERVER_HOST: '127.0.0.1',
-          LEMON_SERVER_PORT: String(port),
-          ...environment,
-        },
-        stdio: ['ignore', 'pipe', 'pipe'],
+    const child = spawn(process.execPath, args, {
+      cwd: root,
+      env: {
+        ...process.env,
+        LEMON_SERVER_HOST: '127.0.0.1',
+        LEMON_SERVER_PORT: String(port),
+        ...(options.environment || {}),
       },
-    );
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
 
     let output = '';
     const timer = setTimeout(() => {
@@ -228,13 +245,15 @@ async function checkUnlocked(base, cookie) {
 }
 
 async function main() {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'superlemon-contest-mode-'));
+  const withMode = fs.mkdtempSync(path.join(os.tmpdir(), 'superlemon-mode-'));
+  const withoutMode = fs.mkdtempSync(path.join(os.tmpdir(), 'superlemon-open-'));
   let child = null;
 
   try {
-    const contestFile = makeContest(directory);
+    // The settings file of the contest holds the password.
+    makeContest(withMode, true);
     const port = await freePort();
-    child = await startServer(contestFile, port);
+    child = await startServer(withMode, port);
     const base = `http://127.0.0.1:${port}`;
 
     console.log('the board and the results are locked');
@@ -257,18 +276,35 @@ async function main() {
     await stop(child);
     child = null;
 
-    // The mode can be switched off with the environment.
+    // The command "superlemon --password" holds the password.
+    makeContest(withoutMode, false);
     const second = await freePort();
-    child = await startServer(contestFile, second, {
-      LEMON_SERVER_CONTEST_MODE: '0',
+    child = await startServer(withoutMode, second, {
+      launcher: true,
+      args: ['--password', password],
     });
-    const open = await fetch(`http://127.0.0.1:${second}/board`, { redirect: 'manual' });
-    assert.strictEqual(open.status, 200, 'the mode is off');
+    const withPassword = `http://127.0.0.1:${second}`;
+
+    console.log('the password of the command locks the board');
+    await checkLocked(withPassword);
+
+    const commandCookie = await checkUnlock(withPassword);
+    await checkUnlocked(withPassword, commandCookie);
+
+    await stop(child);
+    child = null;
+
+    // Without the password the results stay open.
+    const third = await freePort();
+    child = await startServer(withoutMode, third, { launcher: true });
+    const open = await fetch(`http://127.0.0.1:${third}/board`, { redirect: 'manual' });
+    assert.strictEqual(open.status, 200, 'the board is open without a password');
 
     console.log('contest mode: all checks passed');
   } finally {
     await stop(child);
-    fs.rmSync(directory, { recursive: true, force: true });
+    fs.rmSync(withMode, { recursive: true, force: true });
+    fs.rmSync(withoutMode, { recursive: true, force: true });
   }
 }
 
